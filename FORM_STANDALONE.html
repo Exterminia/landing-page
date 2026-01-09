@@ -1,0 +1,244 @@
+<!--
+  ============================================================================
+  STANDALONE FORM-TO-EMAIL FORM (Formspree)
+  ============================================================================
+  
+  SETUP INSTRUCTIONS:
+  1. Sign up at https://formspree.io (free tier: 50 submissions/month)
+  2. Create a new form
+  3. Copy your form endpoint ID (e.g., if endpoint is https://formspree.io/f/xjvqkzyp, copy 'xjvqkzyp')
+  4. Replace 'YOUR_FORMSPREE_ENDPOINT' in the JavaScript fetch URL below
+  5. Test by submitting - check your email inbox for the submission
+  
+  WHERE TO PASTE:
+  - Inside your "Offer & Pricing" section
+  - Or anywhere you want the application form to appear
+  
+  TESTING:
+  - Fill out the form and submit
+  - Check your email (including spam folder)
+  - Formspree sends you an email notification for each submission
+  - Free tier allows 50 submissions/month
+  
+  ============================================================================
+-->
+
+<style>
+  .coaching-form {
+    width: 100%;
+    max-width: 100%;
+    padding: 1.5rem;
+    background: rgba(17, 24, 39, 0.5);
+    border-radius: 0.75rem;
+    border: 1px solid rgba(55, 65, 81, 1);
+  }
+  
+  .coaching-form h4 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #ffffff;
+  }
+  
+  .coaching-form .form-group {
+    margin-bottom: 1rem;
+  }
+  
+  .coaching-form label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    color: #d1d5db;
+  }
+  
+  .coaching-form input,
+  .coaching-form textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 0.5rem;
+    color: #ffffff;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+  }
+  
+  .coaching-form input:focus,
+  .coaching-form textarea:focus {
+    outline: none;
+    border-color: #6366f1;
+  }
+  
+  .coaching-form textarea {
+    resize: none;
+    min-height: 80px;
+  }
+  
+  .coaching-form button {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(to right, #6366f1, #06b6d4);
+    border: none;
+    border-radius: 0.5rem;
+    color: #ffffff;
+    font-size: 1.125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  
+  .coaching-form button:hover:not(:disabled) {
+    transform: scale(1.05);
+  }
+  
+  .coaching-form button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .coaching-form .message {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+  }
+  
+  .coaching-form .message.success {
+    background: rgba(6, 78, 59, 0.3);
+    border: 1px solid #059669;
+    color: #6ee7b7;
+  }
+  
+  .coaching-form .message.error {
+    background: rgba(127, 29, 29, 0.3);
+    border: 1px solid #dc2626;
+    color: #fca5a5;
+  }
+  
+  .coaching-form .honeypot {
+    position: absolute;
+    left: -9999px;
+  }
+</style>
+
+<form id="coachingForm" class="coaching-form">
+  <h4>Apply for coaching</h4>
+  
+  <!-- Success/Error Messages (hidden by default) -->
+  <div id="formMessage" class="message" style="display: none;"></div>
+  
+  <!-- Honeypot field (hidden, catches bots) -->
+  <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
+  
+  <div class="form-group">
+    <label for="name">Name *</label>
+    <input type="text" id="name" name="name" required placeholder="Your name">
+  </div>
+  
+  <div class="form-group">
+    <label for="contact">Email or Discord *</label>
+    <input type="text" id="contact" name="contact" required placeholder="your.email@example.com or Discord#1234">
+  </div>
+  
+  <div class="form-group">
+    <label for="mainGame">Main game *</label>
+    <input type="text" id="mainGame" name="mainGame" required placeholder="Valorant, Fortnite, etc.">
+  </div>
+  
+  <div class="form-group">
+    <label for="currentRank">Current rank *</label>
+    <input type="text" id="currentRank" name="currentRank" required placeholder="e.g., Diamond 2, Grand Master, Radiant">
+  </div>
+  
+  <div class="form-group">
+    <label for="goal">What do you want to achieve in the next 4–8 weeks? *</label>
+    <textarea id="goal" name="goal" required rows="3" placeholder="e.g., Reach Immortal rank, improve teamplay, fix positioning mistakes..."></textarea>
+  </div>
+  
+  <button type="submit" id="submitBtn">Apply for coaching</button>
+</form>
+
+<script>
+(function() {
+  'use strict';
+  
+  const form = document.getElementById('coachingForm');
+  const messageDiv = document.getElementById('formMessage');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  // Replace this with your Formspree endpoint ID
+  // Get it from: https://formspree.io → Create form → Copy endpoint ID
+  const FORMSPREE_ENDPOINT = 'YOUR_FORMSPREE_ENDPOINT';
+  
+  function showMessage(text, type) {
+    messageDiv.textContent = text;
+    messageDiv.className = 'message ' + type;
+    messageDiv.style.display = 'block';
+    
+    // Hide after 5 seconds for success, keep error visible
+    if (type === 'success') {
+      setTimeout(function() {
+        messageDiv.style.display = 'none';
+      }, 5000);
+    }
+  }
+  
+  function hideMessage() {
+    messageDiv.style.display = 'none';
+  }
+  
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    hideMessage();
+    
+    // Honeypot check
+    const honeypot = form.querySelector('[name="website"]');
+    if (honeypot && honeypot.value) {
+      showMessage('Spam detected.', 'error');
+      return;
+    }
+    
+    // Get form data
+    const formData = {
+      name: form.querySelector('[name="name"]').value,
+      contact: form.querySelector('[name="contact"]').value,
+      mainGame: form.querySelector('[name="mainGame"]').value,
+      currentRank: form.querySelector('[name="currentRank"]').value,
+      goal: form.querySelector('[name="goal"]').value
+    };
+    
+    // Disable submit button
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+    
+    try {
+      const response = await fetch('https://formspree.io/f/' + FORMSPREE_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Submission failed');
+      }
+      
+      // Success
+      showMessage('✓ Application submitted successfully! We\'ll be in touch soon.', 'success');
+      form.reset();
+      
+    } catch (error) {
+      // Error
+      showMessage('✗ Something went wrong. Please try again or contact us directly.', 'error');
+      console.error('Form submission error:', error);
+    } finally {
+      // Re-enable submit button
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Apply for coaching';
+    }
+  });
+})();
+</script>
